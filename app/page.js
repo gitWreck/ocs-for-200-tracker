@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 export const dynamic = "force-dynamic";
 
@@ -6,8 +6,6 @@ import { useMemo, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleInfo, faNoteSticky } from "@fortawesome/free-solid-svg-icons";
 
-const sheetId = "1tgYXbj5NY_GPK76CbHPp4RT6H0y-p1s1qthFI0A0KGI";
-const sheetName = "FOR 200";
 const columns = [
   "Date",
   "Term and Semester",
@@ -122,27 +120,21 @@ export default function Home() {
     setMessage("");
 
     try {
-      const url = `https://opensheet.elk.sh/${sheetId}/${sheetName}`;
-      const res = await fetch(url);
+      const res = await fetch(
+        `/api/tracker?trackerNumber=${encodeURIComponent(trackerNumber.trim())}`
+      );
 
       if (!res.ok) {
-        throw new Error("Unable to read the sheet.");
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || "Unable to read tracker data.");
       }
 
-      const data = await res.json();
-      const matches = data.filter((row) => {
-        const rowStudentNumber = String(row["Student Number"] || "").trim();
-        const rowFirstName = String(row["First Name"] || "").trim();
+      const matches = await res.json();
 
-        return (
-          rowStudentNumber === studentNumber.trim() &&
-          rowFirstName.slice(0, 2).toUpperCase() ===
-            firstNameCode.slice(0, 2).toUpperCase()
-        );
-      });
-
-      if (!matches.length) {
+      if (!Array.isArray(matches) || matches.length === 0) {
         setMessage("No record found.");
+        setResults([]);
+        return;
       }
 
       setResults(matches);
